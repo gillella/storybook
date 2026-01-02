@@ -17,6 +17,7 @@ import {
   BookOpen,
   ArrowLeft,
   RefreshCw,
+  Check,
 } from "lucide-react";
 import type { StoryBook, Page } from "@/types";
 import Link from "next/link";
@@ -106,15 +107,37 @@ export default function BookViewer({ params }: BookViewerProps) {
 
   // Show generating state
   if (story.status === "generating") {
-    const completedPages = pages.filter((p) => p.illustrationUrl).length;
+    const completedIllustrations = pages.filter((p) => p.illustrationUrl).length;
     const totalPages = story.generatedStory?.pages?.length || 12;
-    const progress = Math.round((completedPages / totalPages) * 100);
+    const videoPagesExpected = story.generatedStory?.pages?.filter((p) => p.hasVideo).length || 4;
+    const completedVideos = pages.filter((p) => p.hasVideo && p.videoUrl).length;
+
+    // Determine current phase
+    const storyDone = !!story.generatedStory;
+    const illustrationsDone = completedIllustrations === totalPages;
+    const videosDone = completedVideos === videoPagesExpected;
+
+    // Calculate overall progress (story: 10%, illustrations: 60%, videos: 30%)
+    const storyProgress = storyDone ? 10 : 0;
+    const illustrationProgress = (completedIllustrations / totalPages) * 60;
+    const videoProgress = illustrationsDone ? (completedVideos / videoPagesExpected) * 30 : 0;
+    const overallProgress = Math.round(storyProgress + illustrationProgress + videoProgress);
+
+    // Determine what's currently being worked on
+    const currentPhase = !storyDone
+      ? "story"
+      : !illustrationsDone
+      ? "illustrations"
+      : "videos";
 
     return (
-      <div className="max-w-2xl mx-auto text-center py-20">
+      <div className="max-w-2xl mx-auto text-center py-12">
         <div className="mb-8">
-          <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+          <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4 relative">
             <Loader2 className="h-10 w-10 text-primary animate-spin" />
+            <div className="absolute -bottom-1 -right-1 bg-background rounded-full px-2 py-0.5 text-xs font-medium border">
+              {overallProgress}%
+            </div>
           </div>
           <h2 className="text-2xl font-bold mb-2">Creating Your Story</h2>
           <p className="text-muted-foreground">
@@ -122,49 +145,143 @@ export default function BookViewer({ params }: BookViewerProps) {
           </p>
         </div>
 
-        <div className="space-y-4 mb-8">
-          <Progress value={progress} className="h-3" />
+        <div className="space-y-2 mb-8">
+          <Progress value={overallProgress} className="h-3" />
           <p className="text-sm text-muted-foreground">
-            {completedPages} of {totalPages} illustrations completed
+            {currentPhase === "story" && "Writing your personalized story..."}
+            {currentPhase === "illustrations" && `Creating illustrations (${completedIllustrations}/${totalPages})...`}
+            {currentPhase === "videos" && `Generating video scenes (${completedVideos}/${videoPagesExpected})...`}
           </p>
         </div>
 
         <div className="bg-muted/50 rounded-lg p-6 text-left max-w-md mx-auto">
-          <h4 className="font-medium mb-3">What's happening:</h4>
-          <ul className="space-y-2 text-sm text-muted-foreground">
-            <li className="flex items-center gap-2">
-              {story.generatedStory ? (
-                <Badge variant="default" className="bg-green-500">Done</Badge>
-              ) : (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              )}
-              Writing the story
+          <h4 className="font-medium mb-4">Generation Progress:</h4>
+          <ul className="space-y-4 text-sm">
+            {/* Story Writing */}
+            <li className="flex items-start gap-3">
+              <div className="flex-shrink-0 mt-0.5">
+                {storyDone ? (
+                  <div className="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center">
+                    <Check className="h-4 w-4 text-white" />
+                  </div>
+                ) : (
+                  <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center">
+                    <Loader2 className="h-4 w-4 text-primary animate-spin" />
+                  </div>
+                )}
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center justify-between">
+                  <span className={storyDone ? "text-foreground font-medium" : "text-foreground"}>
+                    Writing the story
+                  </span>
+                  {storyDone && <Badge variant="outline" className="text-green-600 border-green-600">Complete</Badge>}
+                </div>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Crafting a personalized narrative
+                </p>
+              </div>
             </li>
-            <li className="flex items-center gap-2">
-              {completedPages === totalPages ? (
-                <Badge variant="default" className="bg-green-500">Done</Badge>
-              ) : completedPages > 0 ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Badge variant="outline">Pending</Badge>
-              )}
-              Creating illustrations
+
+            {/* Illustrations */}
+            <li className="flex items-start gap-3">
+              <div className="flex-shrink-0 mt-0.5">
+                {illustrationsDone ? (
+                  <div className="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center">
+                    <Check className="h-4 w-4 text-white" />
+                  </div>
+                ) : storyDone && completedIllustrations > 0 ? (
+                  <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center">
+                    <Loader2 className="h-4 w-4 text-primary animate-spin" />
+                  </div>
+                ) : (
+                  <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center">
+                    <div className="w-2 h-2 rounded-full bg-muted-foreground/40" />
+                  </div>
+                )}
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center justify-between">
+                  <span className={illustrationsDone || (storyDone && completedIllustrations > 0) ? "text-foreground font-medium" : "text-muted-foreground"}>
+                    Creating illustrations
+                  </span>
+                  {illustrationsDone ? (
+                    <Badge variant="outline" className="text-green-600 border-green-600">Complete</Badge>
+                  ) : storyDone && completedIllustrations > 0 ? (
+                    <Badge variant="secondary">{completedIllustrations}/{totalPages}</Badge>
+                  ) : null}
+                </div>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Generating beautiful artwork for each page
+                </p>
+                {storyDone && !illustrationsDone && completedIllustrations > 0 && (
+                  <Progress value={(completedIllustrations / totalPages) * 100} className="h-1.5 mt-2" />
+                )}
+              </div>
             </li>
-            <li className="flex items-center gap-2">
-              <Badge variant="outline">Pending</Badge>
-              Generating video scenes
+
+            {/* Videos */}
+            <li className="flex items-start gap-3">
+              <div className="flex-shrink-0 mt-0.5">
+                {videosDone ? (
+                  <div className="w-6 h-6 rounded-full bg-green-500 flex items-center justify-center">
+                    <Check className="h-4 w-4 text-white" />
+                  </div>
+                ) : illustrationsDone && completedVideos > 0 ? (
+                  <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center">
+                    <Loader2 className="h-4 w-4 text-primary animate-spin" />
+                  </div>
+                ) : illustrationsDone ? (
+                  <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center">
+                    <Loader2 className="h-4 w-4 text-primary animate-spin" />
+                  </div>
+                ) : (
+                  <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center">
+                    <div className="w-2 h-2 rounded-full bg-muted-foreground/40" />
+                  </div>
+                )}
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center justify-between">
+                  <span className={videosDone || illustrationsDone ? "text-foreground font-medium" : "text-muted-foreground"}>
+                    Generating video scenes
+                  </span>
+                  {videosDone ? (
+                    <Badge variant="outline" className="text-green-600 border-green-600">Complete</Badge>
+                  ) : illustrationsDone ? (
+                    <Badge variant="secondary">{completedVideos}/{videoPagesExpected}</Badge>
+                  ) : null}
+                </div>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Animating key moments in your story
+                </p>
+                {illustrationsDone && !videosDone && (
+                  <Progress value={(completedVideos / videoPagesExpected) * 100} className="h-1.5 mt-2" />
+                )}
+              </div>
             </li>
           </ul>
         </div>
 
-        <Button
-          variant="outline"
-          onClick={fetchStory}
-          className="mt-6"
-        >
-          <RefreshCw className="h-4 w-4 mr-2" />
-          Refresh Status
-        </Button>
+        <div className="flex items-center justify-center gap-4 mt-6">
+          <Button
+            variant="outline"
+            onClick={fetchStory}
+          >
+            <RefreshCw className="h-4 w-4 mr-2" />
+            Refresh Status
+          </Button>
+          <Link href="/books">
+            <Button variant="ghost">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Back to Books
+            </Button>
+          </Link>
+        </div>
+
+        <p className="text-xs text-muted-foreground mt-6">
+          This page refreshes automatically every 5 seconds
+        </p>
       </div>
     );
   }

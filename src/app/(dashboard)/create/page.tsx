@@ -17,17 +17,33 @@ import {
   BookOpen,
   MessageSquare,
   Loader2,
+  Calendar,
+  Cake,
+  Zap,
+  Waves,
 } from "lucide-react";
 import {
-  QUESTIONNAIRE_QUESTIONS,
   STORY_TEMPLATES,
   type Child,
+  type StoryTemplate,
 } from "@/types";
 import { toast } from "sonner";
 
 type WizardStep = "children" | "template" | "questions" | "review";
 
 const STEPS: WizardStep[] = ["children", "template", "questions", "review"];
+
+// Helper to get template icon component
+const getTemplateIcon = (iconName: string, className: string = "h-5 w-5") => {
+  const icons: Record<string, React.ReactNode> = {
+    calendar: <Calendar className={className} />,
+    cake: <Cake className={className} />,
+    zap: <Zap className={className} />,
+    sparkles: <Sparkles className={className} />,
+    waves: <Waves className={className} />,
+  };
+  return icons[iconName] || <BookOpen className={className} />;
+};
 
 export default function CreateStoryPage() {
   const router = useRouter();
@@ -229,36 +245,48 @@ export default function CreateStoryPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid gap-4">
+              <div className="grid gap-4 sm:grid-cols-2">
                 {STORY_TEMPLATES.map((template) => (
                   <div
                     key={template.id}
-                    onClick={() => setSelectedTemplate(template.id)}
-                    className={`p-6 rounded-lg border-2 cursor-pointer transition-colors ${
+                    onClick={() => {
+                      setSelectedTemplate(template.id);
+                      setAnswers({}); // Reset answers when template changes
+                    }}
+                    className={`p-5 rounded-lg border-2 cursor-pointer transition-all hover:shadow-md ${
                       selectedTemplate === template.id
-                        ? "border-primary bg-primary/5"
+                        ? "border-primary bg-primary/5 shadow-md"
                         : "border-muted hover:border-primary/50"
                     }`}
                   >
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <h3 className="font-semibold text-lg">
-                          {template.name}
-                        </h3>
-                        <p className="text-muted-foreground mt-1">
-                          {template.description}
-                        </p>
-                      </div>
+                    <div className="flex items-start gap-3">
                       <div
-                        className={`w-6 h-6 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
+                        className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
                           selectedTemplate === template.id
-                            ? "border-primary bg-primary text-primary-foreground"
-                            : "border-muted"
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-muted text-muted-foreground"
                         }`}
                       >
-                        {selectedTemplate === template.id && (
-                          <Check className="h-4 w-4" />
-                        )}
+                        {getTemplateIcon(template.icon)}
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <h3 className="font-semibold">{template.name}</h3>
+                          <div
+                            className={`w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 ${
+                              selectedTemplate === template.id
+                                ? "border-primary bg-primary text-primary-foreground"
+                                : "border-muted"
+                            }`}
+                          >
+                            {selectedTemplate === template.id && (
+                              <Check className="h-3 w-3" />
+                            )}
+                          </div>
+                        </div>
+                        <p className="text-sm text-muted-foreground mt-1">
+                          {template.description}
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -273,16 +301,24 @@ export default function CreateStoryPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <MessageSquare className="h-5 w-5" />
-                Share Their Memories
+                {STORY_TEMPLATES.find((t) => t.id === selectedTemplate)?.name === "Birthday Hero"
+                  ? "Birthday Details"
+                  : STORY_TEMPLATES.find((t) => t.id === selectedTemplate)?.name === "Superhero Adventure"
+                  ? "Hero Profile"
+                  : STORY_TEMPLATES.find((t) => t.id === selectedTemplate)?.name === "Magical Journey"
+                  ? "Magical Details"
+                  : STORY_TEMPLATES.find((t) => t.id === selectedTemplate)?.name === "Ocean Explorer"
+                  ? "Ocean Adventure Details"
+                  : "Share Their Memories"}
               </CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-muted-foreground mb-6">
-                Tell us about {selectedChildrenData.map((c) => c.name).join(" and ")}'s year.
-                These memories will become part of their story.
+                Tell us about {selectedChildrenData.map((c) => c.name).join(" and ")}.
+                These details will shape their personalized story.
               </p>
               <div className="space-y-6">
-                {QUESTIONNAIRE_QUESTIONS.map((q) => (
+                {STORY_TEMPLATES.find((t) => t.id === selectedTemplate)?.questions.map((q) => (
                   <div key={q.id} className="space-y-2">
                     <Label htmlFor={q.id}>{q.question}</Label>
                     <Textarea
